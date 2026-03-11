@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FocusTrack">
+<meta name="theme-color" content="#080d1a">
+<title>FocusTrack — by Prashant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080d1a;
+    --surface: #111827;
+    --card: #111827;
+    --border: #1e293b;
+    --blue: #3b82f6;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --purple: #8b5cf6;
+    --text: #f1f5f9;
+    --muted: #475569;
+    --dim: #334155;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 70% 50% at 10% 5%, #1e3a5f35 0%, transparent 55%),
+      radial-gradient(ellipse 50% 40% at 90% 90%, #10b98112 0%, transparent 55%);
+    pointer-events: none; z-index: 0;
+  }
+  #app { max-width: 600px; margin: 0 auto; padding: 20px 14px 100px; position: relative; z-index: 1; }
+
+  /* Typography */
+  .syne { font-family: 'Syne', sans-serif; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 12px;
+  }
+
+  /* Header */
+  .header { margin-bottom: 22px; animation: fadeUp 0.45s ease both; }
+  .header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .logo { display: flex; align-items: center; gap: 9px; }
+  .logo-icon { width: 36px; height: 36px; background: linear-gradient(135deg,#3b82f6,#1d4ed8); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  .logo-name { font-family: 'Syne',sans-serif; font-weight: 800; font-size: 16px; }
+  .logo-sub { font-size: 10px; color: var(--dim); }
+  .date-chip { font-size: 11px; color: var(--muted); background: var(--card); border: 1px solid var(--border); padding: 5px 11px; border-radius: 20px; }
+  h1 { font-family: 'Syne',sans-serif; font-size: clamp(20px,5.5vw,30px); font-weight: 800; line-height: 1.15; margin-bottom: 4px;
+    background: linear-gradient(135deg,#f1f5f9 30%,#3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .subtitle { font-size: 12px; color: var(--dim); font-weight: 300; }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 16px; animation: fadeUp 0.45s 0.05s ease both; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 13px 10px; text-align: center; }
+  .stat-val { font-family: 'Syne',sans-serif; font-size: 22px; font-weight: 800; margin-bottom: 2px; }
+  .stat-lbl { font-size: 10px; color: var(--muted); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 5px; margin-bottom: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 4px; animation: fadeUp 0.45s 0.1s ease both; }
+  .tab { flex: 1; padding: 8px 4px; border-radius: 9px; font-size: 12px; font-family: 'Syne',sans-serif; font-weight: 600; cursor: pointer; border: 1px solid transparent; background: transparent; color: var(--muted); transition: all 0.2s; }
+  .tab.active { background: #1e3a5f; color: var(--blue); border-color: #2563eb40; }
+
+  /* Tool cards */
+  .tool-card { transition: border-color 0.3s; }
+  .tool-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .tool-info { display: flex; align-items: center; gap: 9px; }
+  .tool-icon { font-size: 20px; }
+  .tool-name { font-family: 'Syne',sans-serif; font-weight: 700; font-size: 14px; }
+  .tool-sub { font-size: 11px; color: var(--muted); }
+  .done-badge { font-size: 10px; padding: 3px 9px; border-radius: 20px; font-family: 'Syne',sans-serif; font-weight: 700; }
+  .prog-bar { background: #ffffff0a; border-radius: 100px; height: 5px; margin-bottom: 12px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 100px; transition: width 0.5s cubic-bezier(0.16,1,0.3,1); }
+  .counter-row { display: flex; align-items: center; justify-content: space-between; }
+  .counter { display: flex; align-items: center; gap: 14px; }
+  .ibtn { width: 32px; height: 32px; border-radius: 8px; background: #1e293b; color: #64748b; font-size: 18px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; user-select: none; -webkit-user-select: none; }
+  .ibtn:active { transform: scale(0.88); }
+  .count-val { font-family: 'Syne',sans-serif; font-size: 26px; font-weight: 800; text-align: center; min-width: 40px; transition: color 0.3s; }
+  .count-of { font-size: 9px; color: var(--dim); text-align: center; }
+  .pct-text { font-size: 12px; color: var(--muted); }
+
+  /* LinkedIn panel */
+  .li-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .li-counter { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 120px; }
+  .li-count { font-family: 'Syne',sans-serif; font-size: 22px; font-weight: 800; color: var(--blue); text-align: center; }
+  .li-unit { font-size: 9px; color: var(--dim); text-align: center; }
+  .post-btn { flex: 1; min-width: 130px; padding: 9px 12px; border-radius: 11px; cursor: pointer; transition: all 0.25s; font-family: 'Syne',sans-serif; font-weight: 600; font-size: 12px; border: 1px solid transparent; }
+
+  /* Notes */
+  .note-area { width: 100%; min-height: 75px; background: #0a0f1e; border: 1px solid var(--border); border-radius: 9px; padding: 11px 13px; color: var(--text); font-size: 13px; font-family: 'DM Sans',sans-serif; resize: vertical; line-height: 1.6; outline: none; transition: border-color 0.2s; margin-bottom: 9px; }
+  .note-area:focus { border-color: var(--blue); }
+  .save-btn { background: #1e3a5f; color: var(--blue); border: none; border-radius: 9px; padding: 8px 18px; font-family: 'Syne',sans-serif; font-weight: 600; font-size: 12px; cursor: pointer; }
+
+  /* Calendar heatmap */
+  .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+  .cal-hdr { text-align: center; font-size: 9px; color: var(--dim); font-family: 'Syne',sans-serif; font-weight: 700; padding-bottom: 3px; }
+  .cal-day { aspect-ratio: 1; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 600; font-family: 'Syne',sans-serif; border: 2px solid transparent; position: relative; }
+  .cal-post-dot { position: absolute; top: 0; right: 0; font-size: 7px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+  /* Month stats */
+  .tool-stat { display: flex; align-items: center; gap: 10px; margin-bottom: 11px; }
+  .tool-stat-bar { flex: 1; }
+  .tool-stat-label { display: flex; justify-content: space-between; margin-bottom: 3px; }
+  .tool-stat-name { font-size: 12px; font-weight: 500; }
+  .tool-stat-meta { font-size: 11px; color: var(--muted); }
+  .mini-bar { background: #0a0f1e; border-radius: 100px; height: 5px; overflow: hidden; }
+  .mini-fill { height: 100%; border-radius: 100px; transition: width 0.6s; }
+
+  /* LinkedIn tab */
+  .conn-progress { background: #0a0f1e; border-radius: 100px; height: 7px; margin-bottom: 8px; overflow: hidden; }
+  .conn-fill { height: 100%; border-radius: 100px; background: linear-gradient(90deg,#3b82f6,#10b981); transition: width 0.6s; }
+  .conn-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+  .input-row { display: flex; gap: 7px; }
+  .text-input { flex: 1; background: #0a0f1e; border: 1px solid var(--border); border-radius: 9px; padding: 9px 13px; color: var(--text); font-size: 13px; font-family: 'DM Sans',sans-serif; outline: none; transition: border-color 0.2s; }
+  .text-input:focus { border-color: var(--blue); }
+  .upd-btn { background: var(--blue); color: white; border: none; border-radius: 9px; padding: 9px 16px; font-family: 'Syne',sans-serif; font-weight: 600; font-size: 12px; cursor: pointer; }
+
+  /* Post calendar */
+  .post-cal { display: flex; flex-wrap: wrap; gap: 4px; }
+  .post-day { width: 32px; height: 32px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; font-family: 'Syne',sans-serif; border: 1px solid transparent; }
+
+  /* Post ideas */
+  .idea-item { display: flex; gap: 8px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .idea-item:last-child { border-bottom: none; }
+  .idea-tag { font-size: 9px; background: #3b82f615; color: var(--blue); padding: 3px 7px; border-radius: 20px; font-family: 'Syne',sans-serif; font-weight: 700; flex-shrink: 0; margin-top: 2px; white-space: nowrap; }
+  .idea-text { font-size: 12px; color: #94a3b8; line-height: 1.5; }
+
+  /* Toast */
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 80px); background: var(--green); color: white; padding: 11px 22px; border-radius: 40px; font-family: 'Syne',sans-serif; font-size: 13px; font-weight: 600; z-index: 999; white-space: nowrap; box-shadow: 0 8px 28px #10b98135; transition: transform 0.4s cubic-bezier(0.16,1,0.3,1); pointer-events: none; }
+  #toast.show { transform: translate(-50%, 0); }
+
+  /* Saving indicator */
+  #saving { position: fixed; top: 12px; right: 12px; font-size: 11px; color: var(--blue); background: #111827; border: 1px solid #1e293b; padding: 4px 10px; border-radius: 20px; z-index: 100; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  #saving.show { opacity: 1; }
+
+  /* Animations */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+  .tab-content { animation: fadeUp 0.35s ease both; }
+
+  /* Section title */
+  .sec-title { font-family: 'Syne',sans-serif; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .sec-sub { font-size: 11px; color: var(--muted); margin-bottom: 14px; }
+
+  /* Responsive */
+  @media(max-width:400px) {
+    .stat-val { font-size: 18px; }
+    .tab { font-size: 11px; padding: 7px 3px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-row">
+      <div class="logo">
+        <div class="logo-icon">🎯</div>
+        <div>
+          <div class="logo-name syne">FocusTrack</div>
+          <div class="logo-sub">by Prashant</div>
+        </div>
+      </div>
+      <div class="date-chip" id="datechip"></div>
+    </div>
+    <h1 id="month-title">March Growth Tracker</h1>
+    <p class="subtitle">Practice daily · Post every 2 days · Stay visible</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-val syne" id="stat-streak" style="color:#f59e0b">0</div>
+      <div class="stat-lbl">Streak 🔥</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val syne" id="stat-days" style="color:#10b981">0/0</div>
+      <div class="stat-lbl">Days Done</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val syne" id="stat-posts" style="color:#8b5cf6">0</div>
+      <div class="stat-lbl">LI Posts</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('today')">📅 Today</button>
+    <button class="tab" onclick="switchTab('calendar')">🗓️ Month</button>
+    <button class="tab" onclick="switchTab('linkedin')">💼 LinkedIn</button>
+  </div>
+
+  <!-- TAB CONTENT -->
+  <div id="tab-today" class="tab-content"></div>
+  <div id="tab-calendar" class="tab-content" style="display:none"></div>
+  <div id="tab-linkedin" class="tab-content" style="display:none"></div>
+
+</div>
+
+<div id="toast"></div>
+<div id="saving">saving…</div>
+
+<script>
+// ─── CONFIG ─────────────────────────────────────────────────────────
+const TOOLS = [
+  { id:"sql",     label:"SQL",      icon:"🗄️", color:"#3b82f6", target:6, unit:"questions" },
+  { id:"python",  label:"Python",   icon:"🐍", color:"#10b981", target:5, unit:"questions" },
+  { id:"powerbi", label:"Power BI", icon:"📊", color:"#f59e0b", target:4, unit:"concepts"  },
+  { id:"aws",     label:"AWS",      icon:"☁️", color:"#8b5cf6", target:3, unit:"concepts"  },
+];
+
+const STORAGE_KEY = "focustrack_prashant_v1";
+const POST_EVERY = 2;
+
+// ─── STATE ───────────────────────────────────────────────────────────
+let state = { connections: 295, days: {} };
+let activeTab = "today";
+
+// ─── HELPERS ─────────────────────────────────────────────────────────
+const todayStr = () => new Date().toISOString().slice(0,10);
+
+const monthDays = (() => {
+  const now = new Date();
+  const count = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+  return Array.from({length:count}, (_,i) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), i+1);
+    return d.toISOString().slice(0,10);
+  });
+})();
+
+function todayData() { return state.days[todayStr()] || {}; }
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const el = document.getElementById("saving");
+  el.classList.add("show");
+  clearTimeout(window._saveTimer);
+  window._saveTimer = setTimeout(() => el.classList.remove("show"), 1200);
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = JSON.parse(raw);
+  } catch(e) {}
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+// ─── COMPUTED ─────────────────────────────────────────────────────────
+function computeStreak() {
+  const today = todayStr();
+  let streak = 0;
+  for (const d of [...monthDays].reverse()) {
+    if (d > today) continue;
+    if (TOOLS.every(t => (state.days[d]?.[t.id]||0) >= t.target)) streak++;
+    else break;
+  }
+  return streak;
+}
+
+function monthProgress() {
+  const today = todayStr();
+  const past = monthDays.filter(d => d <= today);
+  const done = past.filter(d => TOOLS.every(t => (state.days[d]?.[t.id]||0) >= t.target));
+  return { done: done.length, total: past.length };
+}
+
+function liPostsCount() { return monthDays.filter(d => state.days[d]?.liPost).length; }
+
+function postDue() {
+  const today = todayStr();
+  const posted = [...monthDays].filter(d => d <= today && state.days[d]?.liPost).reverse();
+  if (!posted.length) return true;
+  return Math.floor((new Date(today) - new Date(posted[0])) / 86400000) >= POST_EVERY;
+}
+
+// ─── UPDATE TOOL ─────────────────────────────────────────────────────
+function updateTool(toolId, delta) {
+  const td = todayStr();
+  if (!state.days[td]) state.days[td] = {};
+  const t = TOOLS.find(x => x.id === toolId);
+  const cur = state.days[td][toolId] || 0;
+  const next = Math.max(0, Math.min(cur + delta, t.target + 5));
+  state.days[td][toolId] = next;
+  save();
+  if (delta > 0 && next === t.target) showToast(`🎯 ${t.label} goal hit!`);
+  renderStats();
+  renderToday();
+}
+
+function updateLiSent(delta) {
+  const td = todayStr();
+  if (!state.days[td]) state.days[td] = {};
+  state.days[td].liSent = Math.max(0, (state.days[td].liSent||0) + delta);
+  save();
+  renderToday();
+}
+
+function toggleLiPost() {
+  const td = todayStr();
+  if (!state.days[td]) state.days[td] = {};
+  const was = state.days[td].liPost;
+  state.days[td].liPost = !was;
+  save();
+  if (!was) showToast("🚀 Post marked! Consistency wins!");
+  renderStats();
+  renderToday();
+}
+
+function saveNote() {
+  const td = todayStr();
+  if (!state.days[td]) state.days[td] = {};
+  state.days[td].notes = document.getElementById("note-area").value;
+  save();
+  showToast("📝 Note saved!");
+}
+
+function updateConnections() {
+  const val = parseInt(document.getElementById("conn-input").value);
+  if (isNaN(val)) return;
+  state.connections = val;
+  document.getElementById("conn-input").value = "";
+  save();
+  showToast(`✅ Updated to ${val} connections!`);
+  renderLinkedIn();
+}
+
+// ─── RENDER STATS ─────────────────────────────────────────────────────
+function renderStats() {
+  const mp = monthProgress();
+  document.getElementById("stat-streak").textContent = computeStreak();
+  document.getElementById("stat-days").textContent = `${mp.done}/${mp.total}`;
+  document.getElementById("stat-posts").textContent = liPostsCount();
+}
+
+// ─── RENDER TODAY ─────────────────────────────────────────────────────
+function renderToday() {
+  const td = todayData();
+  const due = postDue();
+  let html = "";
+
+  TOOLS.forEach(tool => {
+    const count = td[tool.id] || 0;
+    const pct = Math.min(100, Math.round((count/tool.target)*100));
+    const done = count >= tool.target;
+    html += `
+    <div class="card tool-card" style="border-color:${done ? tool.color+'50' : '#1e293b'}">
+      <div class="tool-header">
+        <div class="tool-info">
+          <span class="tool-icon">${tool.icon}</span>
+          <div>
+            <div class="tool-name">${tool.label}</div>
+            <div class="tool-sub">Target: ${tool.target} ${tool.unit}</div>
+          </div>
+        </div>
+        ${done ? `<span class="done-badge" style="background:${tool.color}25;color:${tool.color}">✓ Done!</span>` : ''}
+      </div>
+      <div class="prog-bar">
+        <div class="prog-fill" style="width:${pct}%;background:linear-gradient(90deg,${tool.color},${tool.color}bb)"></div>
+      </div>
+      <div class="counter-row">
+        <div class="counter">
+          <button class="ibtn" onclick="updateTool('${tool.id}',-1)">−</button>
+          <div>
+            <div class="count-val" style="color:${done?tool.color:'#f1f5f9'}">${count}</div>
+            <div class="count-of">/ ${tool.target}</div>
+          </div>
+          <button class="ibtn" style="background:${done?tool.color+'25':'#1e293b'};color:${done?tool.color:'#64748b'}" onclick="updateTool('${tool.id}',1)">+</button>
+        </div>
+        <span class="pct-text">${pct}%</span>
+      </div>
+    </div>`;
+  });
+
+  // LinkedIn quick panel
+  html += `
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+      <span class="sec-title">💼 LinkedIn Today</span>
+      ${due ? `<span style="font-size:10px;background:#f59e0b20;color:#f59e0b;padding:2px 8px;border-radius:20px;font-family:'Syne',sans-serif;font-weight:600">Post due!</span>` : ''}
+    </div>
+    <div class="sec-sub" style="margin-bottom:0">Log connection requests + mark post done</div>
+    <div class="li-row">
+      <div class="li-counter">
+        <button class="ibtn" style="width:29px;height:29px;font-size:15px" onclick="updateLiSent(-1)">−</button>
+        <div>
+          <div class="li-count">${td.liSent||0}</div>
+          <div class="li-unit">requests</div>
+        </div>
+        <button class="ibtn" style="width:29px;height:29px;font-size:15px" onclick="updateLiSent(1)">+</button>
+      </div>
+      <button class="post-btn" onclick="toggleLiPost()"
+        style="background:${td.liPost?'#10b98118':'#1e293b'};color:${td.liPost?'#10b981':'#64748b'};border-color:${td.liPost?'#10b98145':'transparent'}">
+        ${td.liPost ? '✅ Posted Today!' : '📝 Mark Post Done'}
+      </button>
+    </div>
+  </div>`;
+
+  // Notes
+  html += `
+  <div class="card" style="margin-bottom:0">
+    <div class="sec-title" style="margin-bottom:10px">📒 Today's Note</div>
+    <textarea id="note-area" class="note-area" placeholder="What did you learn today? Any tough concept? Write it here…">${(td.notes||'')}</textarea>
+    <button class="save-btn" onclick="saveNote()">Save Note</button>
+  </div>`;
+
+  document.getElementById("tab-today").innerHTML = html;
+}
+
+// ─── RENDER CALENDAR ──────────────────────────────────────────────────
+function renderCalendar() {
+  const today = todayStr();
+  const mp = monthProgress();
+  const now = new Date();
+  const monthName = now.toLocaleString("en-IN",{month:"long"});
+
+  // Heatmap
+  const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).getDay();
+  const offset = firstDay === 0 ? 6 : firstDay - 1;
+
+  let calHtml = `<div class="cal-grid">`;
+  ["M","T","W","T","F","S","S"].forEach(d => { calHtml += `<div class="cal-hdr">${d}</div>`; });
+  for (let i=0;i<offset;i++) calHtml += `<div></div>`;
+
+  monthDays.forEach(d => {
+    const day = state.days[d];
+    const isFuture = d > today;
+    const isToday = d === today;
+    const n = TOOLS.filter(t => (day?.[t.id]||0) >= t.target).length;
+    const bg = isFuture ? "#0f172a" : n===4 ? "#10b981" : n>0 ? "#3b82f6" : "#1e293b";
+    const color = (n>0 && !isFuture) ? "white" : "#334155";
+    const border = isToday ? "2px solid #f59e0b" : "2px solid transparent";
+    calHtml += `<div class="cal-day" style="background:${bg};color:${color};border:${border}">
+      ${parseInt(d.slice(-2))}
+      ${day?.liPost ? '<span class="cal-post-dot">📝</span>' : ''}
+    </div>`;
+  });
+  calHtml += `</div>`;
+
+  // Tool stats
+  let statsHtml = "";
+  TOOLS.forEach(tool => {
+    const goalDays = monthDays.filter(d => d<=today && (state.days[d]?.[tool.id]||0)>=tool.target).length;
+    const total = monthDays.filter(d=>d<=today).reduce((s,d)=>s+(state.days[d]?.[tool.id]||0),0);
+    const pct = mp.total > 0 ? (goalDays/mp.total)*100 : 0;
+    statsHtml += `
+    <div class="tool-stat">
+      <span style="font-size:16px">${tool.icon}</span>
+      <div class="tool-stat-bar">
+        <div class="tool-stat-label">
+          <span class="tool-stat-name">${tool.label}</span>
+          <span class="tool-stat-meta">${goalDays}/${mp.total} days · ${total} total</span>
+        </div>
+        <div class="mini-bar"><div class="mini-fill" style="width:${pct}%;background:${tool.color}"></div></div>
+      </div>
+    </div>`;
+  });
+
+  document.getElementById("tab-calendar").innerHTML = `
+    <div class="card">
+      <div class="sec-title">${monthName} ${now.getFullYear()} — Heatmap</div>
+      <div class="sec-sub">🟢 All done · 🔵 Partial · ⬛ Missed · 📝 Posted</div>
+      ${calHtml}
+      <div class="legend">
+        ${[{c:"#10b981",l:"All done"},{c:"#3b82f6",l:"Partial"},{c:"#1e293b",l:"Missed"},{c:"#f59e0b",l:"Today"}]
+          .map(x=>`<div class="legend-item"><div class="legend-dot" style="background:${x.c}"></div>${x.l}</div>`).join("")}
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="sec-title" style="margin-bottom:14px">Monthly Tool Stats</div>
+      ${statsHtml}
+    </div>`;
+}
+
+// ─── RENDER LINKEDIN ──────────────────────────────────────────────────
+function renderLinkedIn() {
+  const today = todayStr();
+  const pct = Math.min(100, Math.round((state.connections/500)*100));
+  const remaining = Math.max(0, 500 - state.connections);
+  const daysLeft = Math.ceil(remaining / 10);
+
+  // Post calendar
+  let postCal = "";
+  monthDays.forEach((d,i) => {
+    const posted = state.days[d]?.liPost;
+    const isFuture = d > today;
+    const isToday = d === today;
+    const isPostDay = i % POST_EVERY === 0;
+    const bg = posted ? "#8b5cf6" : isFuture ? "#0f172a" : isPostDay ? "#1a103a" : "#111827";
+    const color = posted ? "white" : isFuture ? "#1e293b" : "#475569";
+    const border = isToday ? "1px solid #f59e0b" : isPostDay && !isFuture && !posted ? "1px dashed #8b5cf640" : "1px solid transparent";
+    postCal += `<div class="post-day" style="background:${bg};color:${color};border:${border}">${posted?'📝':parseInt(d.slice(-2))}</div>`;
+  });
+
+  const ideas = [
+    {tag:"SQL",     text:"Share a complex query + the business use case behind it"},
+    {tag:"Python",  text:"'I analyzed YouTube data with Pandas — here's the most surprising finding…'"},
+    {tag:"Story",   text:"'Finance → Data Analyst. Here's what that journey actually looks like'"},
+    {tag:"Power BI",text:"Screenshot your dashboard + 3 business decisions it could drive"},
+    {tag:"Honest",  text:"'6 months learning data while working full-time — my real experience'"},
+    {tag:"DAX",     text:"Post a DAX or SQL window function with plain English explanation"},
+    {tag:"Career",  text:"'You don't need a CS degree to become a Data Analyst — proof inside'"},
+    {tag:"Project", text:"'85% cancellation on trips <5km — what my Ola/Uber SQL project found'"},
+    {tag:"Tip",     text:"'3 SQL concepts that confused me — and how I finally understood them'"},
+    {tag:"Open",    text:"'Looking for my first Data Analyst role — here's what I bring' + GitHub"},
+  ];
+
+  document.getElementById("tab-linkedin").innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div>
+          <div class="sec-title">🔗 Connection Goal</div>
+          <div style="font-size:11px;color:var(--muted)">Target: 500 in 90 days</div>
+        </div>
+        <div class="syne" style="font-size:26px;font-weight:800;color:#3b82f6">${state.connections}<span style="font-size:12px;color:#475569;font-weight:400">/500</span></div>
+      </div>
+      <div class="conn-progress"><div class="conn-fill" style="width:${pct}%"></div></div>
+      <div class="conn-meta">
+        <span>${pct}% complete</span>
+        <span>~${daysLeft} days at 10/day</span>
+      </div>
+      <div class="input-row">
+        <input type="number" id="conn-input" class="text-input" placeholder="Update connection count…" onkeydown="if(event.key==='Enter') updateConnections()">
+        <button class="upd-btn" onclick="updateConnections()">Update</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">📝 Post Schedule — Every 2 Days</div>
+      <div class="sec-sub">${liPostsCount()} posts this month · shaded = post day</div>
+      <div class="post-cal">${postCal}</div>
+    </div>
+
+    <div class="card" style="margin-bottom:0">
+      <div class="sec-title" style="margin-bottom:12px">💡 Post Ideas</div>
+      ${ideas.map(p=>`<div class="idea-item"><span class="idea-tag">${p.tag}</span><span class="idea-text">${p.text}</span></div>`).join("")}
+    </div>`;
+}
+
+// ─── TAB SWITCHING ────────────────────────────────────────────────────
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tab")[["today","calendar","linkedin"].indexOf(tab)].classList.add("active");
+  ["today","calendar","linkedin"].forEach(t => {
+    document.getElementById(`tab-${t}`).style.display = t===tab ? "block" : "none";
+  });
+  if (tab==="today") renderToday();
+  else if (tab==="calendar") renderCalendar();
+  else renderLinkedIn();
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────
+load();
+
+const now = new Date();
+document.getElementById("month-title").textContent =
+  now.toLocaleString("en-IN",{month:"long"}) + " Growth Tracker";
+document.getElementById("datechip").textContent =
+  now.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
+
+renderStats();
+renderToday();
+
+// Auto-refresh date at midnight
+const msUntilMidnight = new Date().setHours(24,0,0,0) - Date.now();
+setTimeout(() => location.reload(), msUntilMidnight);
+</script>
+</body>
+</html>
