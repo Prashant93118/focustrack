@@ -229,12 +229,13 @@ const TOOLS = [
   { id:"aws",     label:"AWS",      icon:"☁️", color:"#8b5cf6", target:3, unit:"concepts"  },
 ];
 
-const STORAGE_KEY = "focustrack_prashant_v1";
+const API_URL = "https://script.google.com/macros/s/AKfycbzDs9wsjpeZxR3G_RbwFGjPcjMYALm7ZL5st610rQ0nqKNRUzq-0-YwH_syiwA6RLz53g/exec";
 const POST_EVERY = 2;
 
 // ─── STATE ───────────────────────────────────────────────────────────
 let state = { connections: 295, days: {} };
 let activeTab = "today";
+let saveTimeout = null;
 
 // ─── HELPERS ─────────────────────────────────────────────────────────
 const todayStr = () => new Date().toISOString().slice(0,10);
@@ -251,18 +252,53 @@ const monthDays = (() => {
 function todayData() { return state.days[todayStr()] || {}; }
 
 function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  // Save locally immediately as backup
+  localStorage.setItem("focustrack_backup", JSON.stringify(state));
   const el = document.getElementById("saving");
+  el.textContent = "saving…";
   el.classList.add("show");
-  clearTimeout(window._saveTimer);
-  window._saveTimer = setTimeout(() => el.classList.remove("show"), 1200);
+  // Debounce cloud save by 1.5s
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(async () => {
+    try {
+      await fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state)
+      });
+      el.textContent = "✓ synced";
+      setTimeout(() => el.classList.remove("show"), 1500);
+    } catch(e) {
+      el.textContent = "saved locally";
+      setTimeout(() => el.classList.remove("show"), 2000);
+    }
+  }, 1500);
 }
 
-function load() {
+async function load() {
+  const el = document.getElementById("saving");
+  el.textContent = "syncing…";
+  el.classList.add("show");
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) state = JSON.parse(raw);
-  } catch(e) {}
+    const res = await fetch(API_URL + "?t=" + Date.now());
+    const data = await res.json();
+    if (data && data.days !== undefined) {
+      state = data;
+    } else {
+      const backup = localStorage.getItem("focustrack_backup");
+      if (backup) state = JSON.parse(backup);
+    }
+    el.textContent = "✓ synced";
+    setTimeout(() => el.classList.remove("show"), 1200);
+  } catch(e) {
+    try {
+      const backup = localStorage.getItem("focustrack_backup");
+      if (backup) state = JSON.parse(backup);
+    } catch(e2) {}
+    el.textContent = "offline mode";
+    setTimeout(() => el.classList.remove("show"), 2000);
+  }
 }
 
 let toastTimer;
@@ -579,20 +615,20 @@ function switchTab(tab) {
 }
 
 // ─── INIT ─────────────────────────────────────────────────────────────
-load();
+(async () => {
+  const now = new Date();
+  document.getElementById("month-title").textContent =
+    now.toLocaleString("en-IN",{month:"long"}) + " Growth Tracker";
+  document.getElementById("datechip").textContent =
+    now.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
 
-const now = new Date();
-document.getElementById("month-title").textContent =
-  now.toLocaleString("en-IN",{month:"long"}) + " Growth Tracker";
-document.getElementById("datechip").textContent =
-  now.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
+  await load();
+  renderStats();
+  renderToday();
 
-renderStats();
-renderToday();
-
-// Auto-refresh date at midnight
-const msUntilMidnight = new Date().setHours(24,0,0,0) - Date.now();
-setTimeout(() => location.reload(), msUntilMidnight);
+  const msUntilMidnight = new Date().setHours(24,0,0,0) - Date.now();
+  setTimeout(() => location.reload(), msUntilMidnight);
+})();
 </script>
 </body>
 </html>
